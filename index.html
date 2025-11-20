@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Al-Qur'an Digital</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Animasi Scroll -->
+    <style>
+        @tailwind base;
+        @tailwind components;
+        @tailwind utilities;
+
+        body {
+            background: linear-gradient(135deg, #f9e4ec, #e0e0e0);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+
+        .ayat-arab {
+            font-family: 'Amiri', 'Scheherazade New', serif;
+            direction: rtl;
+            text-align: right;
+            line-height: 1.8;
+            font-size: 20px;
+        }
+
+        /* Animasi scroll halus */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        .scroll-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .scroll-indicator:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+    </style>
+
+    <!-- Font Arab -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+
+</head>
+<body class="min-h-screen bg-gradient-to-br from-pink-50 to-gray-200 p-6">
+
+    <!-- Header -->
+    <header class="text-center py-8">
+        <h1 class="text-3xl font-bold text-pink-700 mb-2">📖 Al-Qur'an Digital</h1>
+        <p class="text-gray-600">Temukan ayat-ayat suci dengan mudah dan indah</p>
+    </header>
+
+    <!-- Konten Utama -->
+    <main id="konten" class="max-w-4xl mx-auto space-y-6">
+        <div class="loading text-center py-12 text-gray-500">
+            🌙 Memuat daftar surah...
+        </div>
+    </main>
+
+    <!-- Tombol Scroll ke Atas -->
+    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="scroll-indicator">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-pink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+        </svg>
+    </button>
+
+    <!-- Footer -->
+    <footer class="mt-12 py-6 text-center text-sm text-gray-600 border-t border-gray-300">
+        Dibuat oleh: <strong class="text-pink-700">Lufi Ismawan</strong> — © 2025
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            tampilkanDaftarSurah();
+        });
+
+        async function tampilkanDaftarSurah() {
+            const konten = document.getElementById('konten');
+            konten.innerHTML = '<div class="loading text-center py-12 text-gray-500">🌙 Memuat daftar surah...</div>';
+
+            try {
+                const res = await fetch('https://open-api.my.id/api/quran/surah');
+                if (!res.ok) throw new Error('Gagal memuat data surah.');
+                const surahList = await res.json();
+
+                let html = `
+                    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        ${surahList.map(surah => `
+                            <div 
+                                class="card bg-white rounded-xl p-4 shadow-md hover:shadow-lg cursor-pointer transition-all"
+                                onclick="tampilkanAyat(${surah.nomor})"
+                                role="button"
+                                tabindex="0"
+                                aria-label="Buka Surah ${surah.nama_latin}"
+                            >
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="font-bold text-pink-700">${surah.nomor}</span>
+                                    <span class="text-xs bg-pink-100 text-pink-800 px-2 py-1 rounded-full">${surah.jumlah_ayat} ayat</span>
+                                </div>
+                                <h3 class="font-semibold text-gray-800 mb-1">${surah.nama_latin}</h3>
+                                <p class="text-sm text-gray-500">${surah.nama}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                konten.innerHTML = html;
+            } catch (err) {
+                konten.innerHTML = `<div class="bg-red-50 border-l-4 border-red-500 p-4 rounded text-red-700 text-center">❌ ${err.message}</div>`;
+                console.error(err);
+            }
+        }
+
+        async function tampilkanAyat(nomorSurah) {
+            const konten = document.getElementById('konten');
+            konten.innerHTML = '<div class="loading text-center py-12 text-gray-500">🌙 Memuat ayat...</div>';
+
+            try {
+                const res = await fetch(`https://open-api.my.id/api/quran/surah/${nomorSurah}`);
+                if (!res.ok) throw new Error('Gagal memuat ayat.');
+                const surah = await res.json();
+
+                let ayatHtml = `
+                    <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                        <h2 class="text-2xl font-bold text-pink-700 mb-2">Surah ${surah.nama_latin} (${surah.nama})</h2>
+                        <p class="text-gray-600 mb-4"><strong>Jumlah Ayat:</strong> ${surah.jumlah_ayat}</p>
+                    </div>
+                    <div class="space-y-4">
+                `;
+
+                surah.ayat.forEach(ayat => {
+                    ayatHtml += `
+                        <div class="bg-pink-50 rounded-lg p-4 border-l-4 border-pink-300">
+                            <div class="ayat-arab text-lg mb-2">${ayat.ar}</div>
+                            <div class="text-gray-700 text-sm mb-1"><em>Latin:</em> ${ayat.latin}</div>
+                            <div class="text-gray-600 text-sm"><strong>Arti:</strong> ${ayat.idn}</div>
+                        </div>
+                    `;
+                });
+
+                ayatHtml += `
+                    </div>
+                    <button 
+                        onclick="tampilkanDaftarSurah()" 
+                        class="mt-6 bg-pink-600 hover:bg-pink-700 text-white font-medium py-2 px-4 rounded-lg transition"
+                    >
+                        ← Kembali ke Daftar Surah
+                    </button>
+                `;
+
+                konten.innerHTML = ayatHtml;
+            } catch (err) {
+                konten.innerHTML = `<div class="bg-red-50 border-l-4 border-red-500 p-4 rounded text-red-700 text-center">❌ ${err.message}</div>`;
+                console.error(err);
+            }
+        }
+    </script>
+
+</body>
+</html>
